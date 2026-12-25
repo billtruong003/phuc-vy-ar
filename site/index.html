@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Phúc và Vy đậu vai bạn</title>
+<meta name="claude:search" content="Web AR selfie đám cưới: hai thú bông len cô dâu chú rể Phúc và Vy ngồi trên vai người chụp, quay má thì nhảy lên hun, gọi cả họ ra bám đầy người. Có filter làm đẹp, ba màu ảnh, khung cưới và nút lưu ảnh. Wedding AR selfie filter, photo booth.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600&family=Dancing+Script:wght@700&display=swap">
+<style>
+/* Áp phích cưới: rượu vang của vest, hồng san hô của tóc, kem của váy. Một bảng màu cho cả hai theme. */
+:root{color-scheme:light;--wine:#6b1d32;--deep:#4a1122;--coral:#f2857c;--cream:#fff6ec;--gold:#e0a53a;--ink:#3a1420}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}body{margin:0;background:var(--wine);color:var(--ink);font:16px/1.5 "Be Vietnam Pro",system-ui,sans-serif;overflow:hidden}
+#app{height:100dvh;display:flex;flex-direction:column}
+button,label.btn{font:600 16px/1.2 "Be Vietnam Pro",system-ui,sans-serif;color:inherit;border:0;background:none;cursor:pointer;min-height:44px;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+:focus-visible,label.btn:focus-within{outline:3px solid var(--gold);outline-offset:2px}
+input{font:16px "Be Vietnam Pro",system-ui,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+<style>
+#stage{position:relative;flex:1;overflow:hidden;background:var(--wine);user-select:none;-webkit-user-select:none}
+#gl{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+body[data-mode=demo] #stage{touch-action:none;cursor:grab}
+#title{position:absolute;left:0;right:0;top:max(4vh,18px);text-align:center;padding:0 20px;color:var(--cream);pointer-events:none}
+h1{margin:0;font:800 clamp(38px,11vw,60px)/1 "Baloo 2",system-ui,sans-serif;text-wrap:balance}
+#title p{margin:6px auto 0;max-width:30ch;font-weight:500;font-size:17px}
+#boot{position:absolute;left:0;right:0;bottom:40%;text-align:center;color:var(--cream);font-weight:500}
+</style>
+<main id="stage" aria-label="Khung camera">
+  <canvas id="gl"></canvas>
+  <p id="boot">Phúc và Vy đang thay đồ…</p>
+  <div id="home">
+    <div id="title"><h1>Phúc &amp; Vy</h1><p>đậu lên vai bạn, quay má là hun</p></div>
+    <style>
+    #start{position:absolute;left:0;right:0;bottom:0;padding:0 20px 18px;display:grid;gap:10px;justify-items:center}
+    #start>*{width:min(100%,400px)}
+    .btn{display:flex;align-items:center;justify-content:center;text-align:center;border-radius:16px;padding:0 16px}
+    #cam{background:var(--wine);color:var(--cream);min-height:56px;font:700 21px/1 "Baloo 2",sans-serif}
+    #two{display:grid;grid-template-columns:1fr 1fr;gap:10px}#two .btn{background:#fbdccb;color:var(--deep);min-height:52px;font-size:15px}
+    input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+    #note{margin:0;font-size:14px;line-height:1.45;color:var(--deep);background:#fbdccb;border-radius:14px;padding:10px 14px}
+    @media(max-height:640px){#title p{display:none}h1{font-size:34px}}
+    </style>
+    <div id="start">
+      <p id="note" role="status" hidden></p>
+      <button id="cam" class="btn">Bật camera</button>
+      <div id="two"><label class="btn">Ảnh, video selfie<input id="file" type="file" accept="image/*,video/*"></label><button id="demo" class="btn">Thử với người mẫu</button></div>
+    </div>
+  </div>
+  <style>
+  #hud .pill{position:absolute;top:12px;background:rgba(58,20,32,.62);color:#fff;border-radius:22px;padding:0 15px;font-size:15px}
+  #back{left:12px}#gear{right:12px}#compare{left:12px;top:auto!important;bottom:12px;touch-action:none}
+  #hint,#toast{position:absolute;left:50%;transform:translateX(-50%);margin:0;background:var(--cream);color:var(--deep);border-radius:20px;padding:9px 16px;font-weight:600;font-size:15px;white-space:nowrap}
+  #hint{top:44%}#toast{top:66px}
+  #count{position:absolute;inset:0;display:grid;place-items:center;font:800 min(46vw,230px)/1 "Baloo 2",sans-serif;color:var(--cream);text-shadow:0 6px 0 var(--wine);pointer-events:none;animation:pop .7s ease-out}
+  @keyframes pop{0%{transform:scale(1.7);opacity:0}25%{transform:scale(1);opacity:1}80%{opacity:1}100%{opacity:.2}}
+  #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}#flash.go{animation:flash .4s ease-out}@keyframes flash{0%{opacity:.95}100%{opacity:0}}
+  </style>
+  <div id="hud" hidden>
+    <button id="back" class="pill">Đổi nguồn</button><button id="gear" class="pill">Thử nghiệm</button><button id="compare" class="pill">Giữ để so</button>
+    <p id="hint" hidden>Đưa mặt vào khung nhé</p><div id="count" hidden></div><div id="flash"></div>
+  </div>
+  <p id="toast" role="status" hidden></p>
+  <style>
+  #load{position:absolute;inset:0;background:rgba(74,17,34,.93);color:var(--cream);display:grid;place-content:center;justify-items:center;gap:12px;padding:24px;text-align:center}
+  #load p{margin:0;font:700 22px/1.2 "Baloo 2",sans-serif}#track{width:min(70vw,280px);height:10px;border-radius:5px;background:var(--wine);overflow:hidden}#bar{height:100%;width:0;background:var(--coral);border-radius:5px}#loadnum{font-size:14px;font-variant-numeric:tabular-nums;min-height:1.5em}
+  </style>
+  <div id="load" hidden><p id="loadmsg"></p><div id="track"><div id="bar"></div></div><span id="loadnum"></span></div>
+</main>
+
+<style>
+#bar-ui{background:var(--cream);padding:10px 12px 14px;display:grid;gap:9px;justify-items:center}
+#bar-ui>div{width:min(100%,560px)}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);background:#fbdccb;border-radius:14px;padding:3px}.seg button{border-radius:11px;font-size:15px;min-height:40px}
+.seg [aria-pressed=true]{background:var(--wine);color:var(--cream)}
+#looks{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none}#looks::-webkit-scrollbar{display:none}
+#looks button{flex:none;border-radius:22px;padding:0 14px;font-size:14px;box-shadow:inset 0 0 0 1.5px #ecc4b0}#looks [aria-pressed=true]{background:var(--coral);box-shadow:none;color:var(--deep)}
+#retouch{background:var(--gold);box-shadow:none!important}
+#keys{display:grid;grid-template-columns:1fr 76px 1fr;align-items:center;justify-items:center}
+#shot{width:74px;height:74px;border-radius:50%;background:var(--wine);box-shadow:inset 0 0 0 5px var(--cream),0 0 0 4px var(--wine)}#shot:active{transform:scale(.93)}#shot:disabled{opacity:.5}
+.side{display:grid;justify-items:center;gap:2px;font-size:14px;padding:4px 14px;border-radius:16px;position:relative}.side svg{width:28px;height:28px}
+#crowd[aria-pressed=true]{background:var(--wine);color:var(--cream)}
+@media(max-height:560px){#bar-ui{grid-template-columns:1fr 1fr;gap:6px 14px}#keys{grid-column:1/-1}#shot{width:56px;height:56px}}
+</style>
+<nav id="bar-ui" hidden>
+  <div class="seg" role="group" aria-label="Tư thế"><button data-pose="vai">Ngồi vai</button><button data-pose="ma">Hun má</button><button data-pose="doi">Hun nhau</button></div>
+  <div id="looks" role="group" aria-label="Màu ảnh"><button id="retouch">Làm đẹp: Vừa</button><button data-look="dao">Kem Đào</button><button data-look="han">Hàn Trong</button><button data-look="tiec">Tiệc Tối</button><button data-look="goc">Gốc</button></div>
+  <div id="keys">
+    <label class="btn side"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m4 17 5-5 4 4 3-3 4 4"/><circle cx="15.5" cy="8.5" r="1.5"/></svg><span>Ảnh, video</span><input id="file2" type="file" accept="image/*,video/*"></label>
+    <button id="shot" aria-label="Chụp"></button>
+    <button id="crowd" class="side" aria-pressed="false"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="7" r="3.4"/><circle cx="4.8" cy="9.5" r="2.5"/><circle cx="19.2" cy="9.5" r="2.5"/><path d="M6.5 20c0-4.4 2.2-7.4 5.5-7.4s5.5 3 5.5 7.4zM1 19c0-3.4 1.4-5.8 3.8-5.8.7 0 1.3.2 1.8.6C5.500 15.300 5 17 4.900 19zM23 19c0-3.4-1.4-5.800-3.800-5.800-.7 0-1.300.2-1.800.6 1.100 1.500 1.600 3.200 1.700 5.200z"/></svg><span>Cả họ</span></button>
+  </div>
+</nav>
+
+<style>
+#lab{position:fixed;left:0;right:0;bottom:0;max-height:62dvh;overflow:auto;background:var(--cream);border-radius:22px 22px 0 0;padding:14px 18px 22px;z-index:5;box-shadow:0 -8px 30px rgba(58,20,32,.35)}
+#lab>*{max-width:620px;margin-inline:auto}#lab header{display:flex;justify-content:space-between;align-items:center}h2{margin:0;font:800 24px/1.1 "Baloo 2",sans-serif;color:var(--wine)}
+#closelab{padding:0 14px;border-radius:14px;background:#fbdccb}
+dl{display:grid;grid-template-columns:auto 1fr;gap:3px 16px;margin:6px auto 12px;font-size:14px}dt{color:#8a4a52}dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 12px;padding:5px 0;font-size:15px}.row output{font-weight:600;font-variant-numeric:tabular-nums}.row input[type=range]{grid-column:1/-1;width:100%;height:30px;accent-color:var(--wine);margin:0}
+.row input[type=checkbox]{width:24px;height:24px;accent-color:var(--wine)}.row.chk{min-height:44px}.row input[type=text]{grid-column:1/-1;width:100%;min-height:44px;border:1.5px solid #ecc4b0;border-radius:12px;padding:0 12px;background:#fff;color:var(--ink)}
+#sheet{position:fixed;inset:0;background:var(--wine);z-index:9;display:grid;grid-template-rows:1fr auto;padding:16px;gap:12px;justify-items:center}
+#out{max-width:100%;max-height:100%;height:auto;align-self:center;border-radius:10px;object-fit:contain;min-height:0;box-shadow:0 14px 40px rgba(0,0,0,.35)}
+#acts{width:min(100%,420px);display:grid;grid-template-columns:1fr 1fr;gap:10px}#acts .btn{min-height:54px;background:var(--cream);color:var(--wine)}#acts #save{background:var(--coral);color:var(--deep)}#savemsg{grid-column:1/-1;margin:0;color:var(--cream);text-align:center;font-size:14px;min-height:1.5em}
+</style>
+<section id="lab" hidden aria-label="Bảng thử nghiệm">
+  <header><h2>Thử nghiệm</h2><button id="closelab">Đóng</button></header>
+  <dl id="stats"></dl>
+  <label class="row">Quay bao nhiêu thì tính là chìa má<output id="enterv"></output><input id="enter" type="range" min="10" max="40" step="1"></label>
+  <label class="row">Giữ mặt bao lâu mới hun<output id="holdv"></output><input id="hold" type="range" min="0" max="1" step="0.05"></label>
+  <label class="row">Cỡ chibi<output id="sizev"></output><input id="size" type="range" min="12" max="28" step="1"></label>
+  <label class="row">Số chibi khi gọi cả họ<output id="maxv"></output><input id="max" type="range" min="2" max="10" step="1"></label>
+  <label class="row chk">Lông tơ (tắt nếu máy giật)<input id="fur" type="checkbox" checked></label>
+  <label class="row chk">Tự chỉnh độ mịn theo da từng người<input id="adapt" type="checkbox" checked></label>
+  <label class="row chk">Dùng vai thật (tắt thì đoán theo mặt)<input id="usepose" type="checkbox" checked></label>
+  <label class="row chk">Tự giảm độ nét khi máy chậm<input id="auto" type="checkbox" checked></label>
+  <label class="row chk">Nhận diện bằng CPU (khi GPU lỗi)<input id="cpu" type="checkbox"></label>
+  <label class="row">Tên trên khung ảnh<input id="names" type="text" value="Phúc &amp; Vy" maxlength="40"></label>
+  <label class="row">Ngày cưới trên khung (để trống thì không in)<input id="date" type="text" value="" maxlength="40"></label>
+</section>
+<section id="sheet" hidden aria-label="Ảnh vừa chụp"><img id="out" alt="Ảnh vừa chụp cùng Phúc và Vy"><div id="acts"><button id="again" class="btn">Chụp lại</button><button id="save" class="btn">Lưu ảnh</button><p id="savemsg" role="status"></p></div></section>
+</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

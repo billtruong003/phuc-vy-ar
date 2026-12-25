@@ -1,0 +1,6 @@
+node_modules/
+cache/*
+!cache/*_model_basecolor.png
+!cache/*-feat.png
+*.blend1
+__pycache__/
