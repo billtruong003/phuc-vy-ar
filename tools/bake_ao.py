@@ -2,7 +2,7 @@
 import numpy as np, trimesh, cv2
 from scipy import ndimage as ndi
 from PIL import Image
-from ana import load
+from gltf_load import load
 S=1024; RAYS=128; MAXD=.26
 for f,o in [('chu-re-vest','groom'),('co-dau-vay-cuoi','bride')]:
     j,A=load(f'models/{f}.glb'); P,U,I,N=A['POSITION'].astype(float),A['TEXCOORD_0'],A['I'],A['NORMAL'].astype(float); J=[n.replace('mixamorig:','') for n in A['J']]
@@ -23,4 +23,4 @@ for f,o in [('chu-re-vest','groom'),('co-dau-vay-cuoi','bride')]:
     if o=='bride': w=cloth*(l>.55); fold=np.clip((l-.66)/(np.percentile(l[w>.5],88)-.66),0,1)**1.15; k=.42+.58*fold
     else: w=cloth*(l<.42)*(l>.08); q=np.percentile(l[w>.5],[8,85]); k=.62+.38*np.clip((l-q[0])/(q[1]-q[0]),0,1)
     ao=np.clip((ao-.12)/.80,0,1)**1.1*(1-w+w*k)
-    T=np.ones((S,S),np.float32); T[ok]=ao; T=T[idx[0],idx[1]]; T=cv2.GaussianBlur(T,(0,0),1.1); Image.fromarray((T*255).clip(0,255).astype(np.uint8)).convert('RGB').save(f'site/assets/{o}-ao.webp',quality=84,method=5); print('   sau tron p5/50/95',np.percentile(T[ok],[5,50,95]).round(2))
+    T=np.ones((S,S),np.float32); T[ok]=ao; T=T[idx[0],idx[1]]; T=cv2.GaussianBlur(T,(0,0),1.1); Image.fromarray((T*255).clip(0,255).astype(np.uint8)).convert('RGB').save(f'site/characters/{o}/ao.webp',quality=84,method=5); print('   sau tron p5/50/95',np.percentile(T[ok],[5,50,95]).round(2))

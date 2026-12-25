@@ -1,0 +1,11 @@
+{
+  "name": "Vy",
+  "model": "model.glb",
+  "lite": "lite.glb",
+  "textures": { "knit": "knit.webp", "ao": "ao.webp", "lids": "lids.webp" },
+  "yarnDensity": 262,
+  "skirt": true,
+  "mouth": [0.0, 0.770, 0.160],
+  "normalize": false,
+  "fitPoses": false
+}

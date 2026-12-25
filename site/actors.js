@@ -1,9 +1,9 @@
-// Nhân vật: mỗi con là một bản clone của rig Mixamo. Tư thế viết bằng code trong hệ trục
+// Nhân vật: mỗi con là một bản clone của model do characters.js nạp. Tư thế viết bằng code trong hệ trục
 // của nhân vật (mặt nhìn +z, đầu +y, tay trái của nó +x), cao đúng 1 đơn vị rồi mới nhân size cm.
 import * as T from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
-import { woolMaterials, furGeometry } from './wool.js';
+import { woolMaterials } from './wool.js';
+import { SHELLS } from './characters.js';
 
 const D = Math.PI / 180;
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
@@ -13,26 +13,7 @@ export const damp = (dt, rate) => 1 - Math.exp(-dt * rate);
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const ease = t => t * t * (3 - 2 * t);
 
-// miệng nằm phía trước mặt, đo trên model gốc (đơn vị: chiều cao = 1)
-const KIND = {
-  groom: { mouth: [0.0, 0.713, 0.150], size: 1.04 },
-  bride: { mouth: [0.0, 0.770, 0.160], size: 1.0 },
-};
 const POSED = ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'LeftShoulder', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightShoulder', 'RightArm', 'RightForeArm', 'RightHand', 'LeftUpLeg', 'LeftLeg', 'LeftFoot', 'RightUpLeg', 'RightLeg', 'RightFoot'];
-
-// uv dày bao nhiêu trên một đơn vị chiều cao, để sợi lông của hai đứa to bằng nhau
-const DENS = { groom: 200, bride: 262 }, SHELLS = { main: 8, crowd: 3 };
-
-export async function loadCouple() {
-  const L = new GLTFLoader(), TL = new T.TextureLoader(), lib = {};
-  const tex = async url => { const t = await TL.loadAsync(url); t.flipY = false; t.anisotropy = 8; return t; };
-  await Promise.all(['groom', 'bride'].map(async k => {
-    const [full, lite, map, lids, ao] = await Promise.all([L.loadAsync(`assets/${k}.glb`), L.loadAsync(`assets/${k}-lite.glb`), tex(`assets/${k}-knit.webp`), tex(`assets/${k}-lids.webp`), tex(`assets/${k}-ao.webp`)]);
-    let g; lite.scene.traverse(o => { if (o.isSkinnedMesh) g = o.geometry; });
-    lib[k] = { full, lite, map, lids, ao, fur: { main: furGeometry(g, SHELLS.main), crowd: furGeometry(g, SHELLS.crowd) } };
-  }));
-  return lib;
-}
 
 // Mỗi tư thế trả về: góc xương (d), chỗ chạm vào người (pivot), tay (hands), nhìn (look), co giãn (sq).
 // Lưng luôn chia cong cho 3 đốt, để thân uốn như nhồi bông chứ không gập.
@@ -43,7 +24,7 @@ const gate = (t, a, b, r = 0.18) => ease(clamp((t - a) / r, 0, 1)) * (1 - ease(c
 const POSES = {
   // Ngồi: hai chân đá so le rõ nhịp, thân đung đưa ngược chân. Cứ 6 giây diễn một trò: vẫy tay, vỗ tay, đá cả hai chân.
   sit(a, t) {
-    const b = a.kind === 'bride', w = t * 5.2 + a.seed, L = Math.sin(w), R2 = -L, cyc = t / 6 + a.seed, n = Math.floor(cyc) % 3, c = (cyc % 1) * 6;
+    const b = a.def.skirt, w = t * 5.2 + a.seed, L = Math.sin(w), R2 = -L, cyc = t / 6 + a.seed, n = Math.floor(cyc) % 3, c = (cyc % 1) * 6;
     const g = gate(c, 0.6, 2.9), wave = n === 0 ? g : 0, clap = n === 1 ? g : 0, kick = n === 2 ? g : 0, cl = Math.abs(Math.sin(t * 7)), hop = Math.max(0, Math.sin(t * 7));
     const out = a.side < 0 ? -1 : 1, up = wave ? Math.sin(t * 11) : 0, amp = (b ? 20 : 30) * (1 - kick);
     return {
@@ -65,7 +46,7 @@ const POSES = {
   },
   // Hun má. m: -0.4 là ngả ra lấy đà, 1 là môi chạm má
   kiss(a, t, m) {
-    const b = a.kind === 'bride', w = Math.min(0, m) * -2.5, k = Math.max(0, m), s = Math.sin(t * 5 + a.seed) * (1 - k) * 7;
+    const b = a.def.skirt, w = Math.min(0, m) * -2.5, k = Math.max(0, m), s = Math.sin(t * 5 + a.seed) * (1 - k) * 7;
     return {
       d: {
         ...spine(4 - w * 26 + k * 16, s * 0.5), Neck: rot(-w * 6 - k * 4, 0, 0), Head: rot(-6 - w * 14 - k * 8, 0, a.side * (5 + 8 * k)),
@@ -125,7 +106,7 @@ const POSES = {
   },
   // Hai đứa hun nhau: ngả ra nhìn nhau, chụm lại hun, cô dâu nhón và co chân
   couple(a, t, m) {
-    const g = a.kind === 'groom', w = Math.min(0, m) * -2.5, k = Math.max(0, m), s = Math.sin(t * 2.6) * (1 - k);
+    const g = a.lead, w = Math.min(0, m) * -2.5, k = Math.max(0, m), s = Math.sin(t * 2.6) * (1 - k);
     return {
       d: {
         ...spine(2 - w * 12 + k * 7, s * 5 * (g ? 1 : -1)), Hips: rot(0, 0, s * 4 * (g ? -1 : 1)), Neck: rot(-3, 0, 0), Head: rot((g ? 6 : -8) - w * 8, 0, 4 + k * 10 + s * 5),
@@ -156,27 +137,33 @@ const springOf = n => SPRING[n] || SPRING[n.replace(/^(Left|Right)/, '')] || [3.
 const _a = V(), _b = V(), _c = V(), _t = V(), _d = V(), _p = V(), _e = V(), _q = new T.Quaternion(), _q2 = new T.Quaternion(), _q3 = new T.Quaternion();
 
 export class Actor {
-  constructor(lib, kind, lite) {
-    this.kind = kind; this.k = KIND[kind]; this.seed = Math.random() * 6.28; this.side = 1; this.turn = 1;
+  constructor(def, lite, lead = false) {   // lead: đứa bên trái, giữ vai chủ động khi hai đứa hun nhau
+    this.def = def; this.lead = lead; this.seed = Math.random() * 6.28; this.side = 1; this.turn = 1;
     this.root = new T.Group(); this.squash = new T.Group(); this.body = new T.Group();
-    this.model = clone(lite ? lib[kind].lite.scene : lib[kind].full.scene);
-const L = lib[kind], sh = lite ? 'crowd' : 'main'; this.mat = woolMaterials(L.map, L.lids, L.ao, DENS[kind], SHELLS[sh]); this.lid = 0; this.blinkT = 1 + Math.random() * 3;
-    let skin; this.model.traverse(o => { if (o.isSkinnedMesh) skin = o; }); skin.material = this.mat.base; skin.frustumCulled = false; skin.castShadow = skin.receiveShadow = true;
-    this.fur = new T.SkinnedMesh(L.fur[sh], this.mat.fur); this.fur.frustumCulled = false; this.fur.receiveShadow = true; this.fur.renderOrder = 2; this.fur.bind(skin.skeleton, skin.bindMatrix); skin.parent.add(this.fur);
-    this.body.rotation.y = -Math.PI / 2;            // file gốc nhìn về +x
-    this.body.add(this.model); this.squash.add(this.body); this.root.add(this.squash);
+    this.model = clone(lite ? def.lite : def.full);
+    const sh = lite ? 'crowd' : 'main', meshes = []; this.mat = { lid: { value: 0 }, bump: { value: 0.1 }, droop: { value: V(0, -0.5, 0) } }; this.lid = 0; this.blinkT = 1 + Math.random() * 3;
+    this.model.traverse(o => { if (o.isMesh) meshes.push(o); }); const mats = new Map(); this.mats = [];
+    for (const o of meshes) {
+      if (!mats.has(o.material)) { const w = woolMaterials(def, def.looks.get(o.material), this.mat, SHELLS[sh]); mats.set(o.material, w); this.mats.push(...Object.values(w)); }
+      const w = mats.get(o.material); o.material = w.base; o.frustumCulled = false; o.castShadow = o.receiveShadow = true;
+      if (def.fur && o.isSkinnedMesh && !this.fur) { this.fur = new T.SkinnedMesh(def.fur[sh], w.fur); this.fur.frustumCulled = false; this.fur.receiveShadow = true; this.fur.renderOrder = 2; this.fur.bind(o.skeleton, o.bindMatrix); o.parent.add(this.fur); }
+    }
+    this.body.rotation.y = def.yaw * D;             // xoay cho mặt nhìn về +z
+    const norm = new T.Group(); norm.scale.setScalar(def.scale); norm.position.copy(def.offset); norm.add(this.model);
+    this.body.add(norm); this.squash.add(this.body); this.root.add(this.squash);
     this.bones = {}; this.rest = {}; this.restP = {}; this.cur = {};
     this.root.updateMatrixWorld(true);
-    this.model.traverse(o => { if (o.isBone) this.bones[o.name.replace(/^mixamorig:?/, '')] = o; });
-    for (const n of POSED) {
+    for (const [k, n] of Object.entries(def.bones)) this.bones[k] = this.model.getObjectByName(n);
+    this.posed = POSED.filter(n => this.bones[n]);
+    for (const n of this.posed) {
       const b = this.bones[n];
       this.rest[n] = b.getWorldQuaternion(new T.Quaternion());
       this.restP[n] = b.parent.getWorldQuaternion(new T.Quaternion()).invert();
       this.cur[n] = b.quaternion.clone();
     }
     this.hips0 = this.bones.Hips.position.clone();
-    this.mouthB = this.bones.Head.worldToLocal(V(...this.k.mouth));
-    this.w = {}; for (const n of POSED) this.w[n] = V(); this.handV = [V(), V()];
+    this.mouthB = this.bones.Head.worldToLocal(V(...def.mouth));
+    this.w = {}; for (const n of this.posed) this.w[n] = V(); this.handV = [V(), V()];
     this.pose = 'sit'; this.hands = [V(0.17, 0.44, 0.08), V(-0.17, 0.44, 0.08)]; this.ik = [0, 0];
     this.pos = V(0, -60, -60); this.quat = new T.Quaternion(); this.scale = 0.001; this.goalScale = 1;
     this.vel = V(); this.lag = V(); this.lagV = V(); this.prev = null; this.look = V(); this.pivot = V(0, SIT_Y, 0);
@@ -190,6 +177,7 @@ const L = lib[kind], sh = lite ? 'crowd' : 'main'; this.mat = woolMaterials(L.ma
     if (jump) { this.jumpT = -delay; this.jumping = true; this.from = this.pos.clone(); this.fromQ = this.quat.clone(); this.fresh = !this.root.visible; }
     else { this.pose = pose; this.jumping = false; }
   }
+  dispose() { this.root.removeFromParent(); this.mats.forEach(m => m?.dispose()); }
   leave(delay = 0) { if (this.gone) return; this.gone = true; this.outT = -delay; }
 
   solve(up, mid, end, target, pole, w) {
@@ -232,7 +220,8 @@ const L = lib[kind], sh = lite ? 'crowd' : 'main'; this.mat = woolMaterials(L.ma
     }
     // --- tư thế
     this.beat = this.beatFn ? this.beatFn(this.t) : 0;
-    const P = POSES[this.pose](this, this.t, this.beat), k = damp(dt, this.pose === 'jump' ? 16 : 11);
+    const P = POSES[this.pose](this, this.t, this.beat), fitY = this.def.fitY; if (P.pivot && P.pivot.y > 0) P.pivot.y = fitY(P.pivot.y); P.hands?.forEach(h => { h.y = fitY(h.y); });
+    const k = damp(dt, this.pose === 'jump' ? 16 : 11);
     // đầu nhìn về phía mặt người
     if (P.look && faceWorld) {
       _t.copy(faceWorld).sub(this.pos).applyQuaternion(_q.copy(this.quat).invert()); _t.y -= this.size * 0.7;
@@ -240,7 +229,7 @@ const L = lib[kind], sh = lite ? 'crowd' : 'main'; this.mat = woolMaterials(L.ma
       this.look.y += (clamp(-Math.atan2(_t.y, _t.length() + 1) / D, -22, 22) * P.look - this.look.y) * k;
     } else this.look.multiplyScalar(1 - k);
     const sub = Math.max(1, Math.ceil(dt / 0.017)), hh = dt / sub;
-    for (const n of POSED) {
+    for (const n of this.posed) {
       let d = P.d[n] || ID;
       if (n === 'Neck') d = _q2.copy(rot(this.look.y * 0.4, this.look.x * 0.4, 0)).multiply(d);
       if (n === 'Head') d = _q2.copy(rot(this.look.y * 0.6 - this.lag.z * 0.5, this.look.x * 0.6, this.lag.x * 0.7)).multiply(d);
@@ -259,7 +248,7 @@ const L = lib[kind], sh = lite ? 'crowd' : 'main'; this.mat = woolMaterials(L.ma
     this.bones.Hips.position.copy(this.hips0);
     // chớp mắt, và nhắm mắt khi hun
     this.blinkT -= dt; if (this.blinkT < -0.14) this.blinkT = 1.6 + Math.random() * 3.4;
-    this.lid += (Math.max(P.lid || 0, this.blinkT < 0 ? 1 : 0) - this.lid) * damp(dt, 30); this.mat.lid.value = this.lid; this.mat.bump.value = 0.0062 * this.scale; this.mat.droop.value.set(-this.lag.x * 0.05, -0.45, -this.lag.z * 0.05).applyAxisAngle(_a.set(0, 1, 0), Math.PI / 2);
+    this.lid += (Math.max(P.lid || 0, this.blinkT < 0 ? 1 : 0) - this.lid) * damp(dt, 30); this.mat.lid.value = this.lid; this.mat.bump.value = 0.0062 * this.scale; this.mat.droop.value.set(-this.lag.x * 0.05, -0.45, -this.lag.z * 0.05).applyAxisAngle(_a.set(0, 1, 0), -this.def.yaw * D);
     // --- IK tính lúc root còn ở gốc, cao 1 đơn vị
     this.root.position.set(0, 0, 0); this.root.quaternion.identity(); this.root.scale.setScalar(1); this.squash.scale.setScalar(1);
     this.root.updateMatrixWorld(true);
@@ -295,7 +284,7 @@ const L = lib[kind], sh = lite ? 'crowd' : 'main'; this.mat = woolMaterials(L.ma
     // nảy khi đáp
     const h = Math.min(dt, 0.04); this.sqV += (-this.sq * 260 - this.sqV * 15) * h; this.sq = clamp(this.sq + this.sqV * h, -0.3, 0.3);
     const grow = this.gone && this.outT > 0 ? Math.max(0.001, 1 - this.outT) : 1;
-    this.scale += (this.size * this.k.size * this.goalScale * grow - this.scale) * (this.fresh && this.jumpT < 0.05 ? 0.4 : damp(dt, 12));
+    this.scale += (this.size * this.def.size * this.goalScale * grow - this.scale) * (this.fresh && this.jumpT < 0.05 ? 0.4 : damp(dt, 12));
     const sy = 1 + this.sq + (P.sq || 0) - ready * 0.2 + (arc ? 0.13 * Math.sin(this.fly * Math.PI) : 0);
     this.squash.scale.set(1 / Math.sqrt(sy), sy, 1 / Math.sqrt(sy));
     this.root.scale.setScalar(this.scale); this.root.quaternion.copy(this.quat);

@@ -2,7 +2,7 @@
 import asyncio,base64,io,sys
 import numpy as np
 from PIL import Image
-from drive import *; from t2 import load
+from drive import *; from photo import load
 G='''()=>{__pv.render();return document.getElementById('gl').toDataURL('image/png')}'''
 async def g(pg): d=await pg.evaluate(G); return Image.open(io.BytesIO(base64.b64decode(d.split(',')[1]))).convert('RGB')
 async def main(tag):

@@ -31,7 +31,7 @@ h1{margin:0;font:800 clamp(38px,11vw,60px)/1 "Baloo 2",system-ui,sans-serif;text
 </style>
 <main id="stage" aria-label="Khung camera">
   <canvas id="gl"></canvas>
-  <p id="boot">Phúc và Vy đang thay đồ…</p>
+  <p id="boot">Đang thay đồ…</p>
   <div id="home">
     <div id="title"><h1>Phúc &amp; Vy</h1><p>đậu lên vai bạn, quay má là hun</p></div>
     <style>
@@ -101,7 +101,7 @@ h1{margin:0;font:800 clamp(38px,11vw,60px)/1 "Baloo 2",system-ui,sans-serif;text
 #closelab{padding:0 14px;border-radius:14px;background:#fbdccb}
 dl{display:grid;grid-template-columns:auto 1fr;gap:3px 16px;margin:6px auto 12px;font-size:14px}dt{color:#8a4a52}dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
 .row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 12px;padding:5px 0;font-size:15px}.row output{font-weight:600;font-variant-numeric:tabular-nums}.row input[type=range]{grid-column:1/-1;width:100%;height:30px;accent-color:var(--wine);margin:0}
-.row input[type=checkbox]{width:24px;height:24px;accent-color:var(--wine)}.row.chk{min-height:44px}.row input[type=text]{grid-column:1/-1;width:100%;min-height:44px;border:1.5px solid #ecc4b0;border-radius:12px;padding:0 12px;background:#fff;color:var(--ink)}
+.row select{max-width:52vw;min-height:44px;border:1.5px solid #ecc4b0;border-radius:12px;padding:0 12px;background:#fff;color:var(--ink);font:inherit}.row input[type=checkbox]{width:24px;height:24px;accent-color:var(--wine)}.row.chk{min-height:44px}.row input[type=text]{grid-column:1/-1;width:100%;min-height:44px;border:1.5px solid #ecc4b0;border-radius:12px;padding:0 12px;background:#fff;color:var(--ink)}
 #sheet{position:fixed;inset:0;background:var(--wine);z-index:9;display:grid;grid-template-rows:1fr auto;padding:16px;gap:12px;justify-items:center}
 #out{max-width:100%;max-height:100%;height:auto;align-self:center;border-radius:10px;object-fit:contain;min-height:0;box-shadow:0 14px 40px rgba(0,0,0,.35)}
 #acts{width:min(100%,420px);display:grid;grid-template-columns:1fr 1fr;gap:10px}#acts .btn{min-height:54px;background:var(--cream);color:var(--wine)}#acts #save{background:var(--coral);color:var(--deep)}#savemsg{grid-column:1/-1;margin:0;color:var(--cream);text-align:center;font-size:14px;min-height:1.5em}
@@ -113,6 +113,8 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:3px 16px;margin:6px auto 12px
   <label class="row">Giữ mặt bao lâu mới hun<output id="holdv"></output><input id="hold" type="range" min="0" max="1" step="0.05"></label>
   <label class="row">Cỡ chibi<output id="sizev"></output><input id="size" type="range" min="12" max="28" step="1"></label>
   <label class="row">Số chibi khi gọi cả họ<output id="maxv"></output><input id="max" type="range" min="2" max="10" step="1"></label>
+  <label class="row">Nhân vật 1<select id="castA"></select></label>
+  <label class="row">Nhân vật 2<select id="castB"></select></label><input id="glb" type="file" accept=".glb" hidden>
   <label class="row chk">Lông tơ (tắt nếu máy giật)<input id="fur" type="checkbox" checked></label>
   <label class="row chk">Tự chỉnh độ mịn theo da từng người<input id="adapt" type="checkbox" checked></label>
   <label class="row chk">Dùng vai thật (tắt thì đoán theo mặt)<input id="usepose" type="checkbox" checked></label>

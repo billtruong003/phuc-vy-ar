@@ -1,5 +1,5 @@
 import asyncio,sys,base64
-from drive import *; from t2 import load
+from drive import *; from photo import load
 JS='''()=>document.getElementById('gl').toDataURL('image/png')'''
 async def grab(pg,path,box=None):
     d=await pg.evaluate('''()=>{__pv.render();return document.getElementById('gl').toDataURL('image/png')}'''); open(path,'wb').write(base64.b64decode(d.split(',')[1]))

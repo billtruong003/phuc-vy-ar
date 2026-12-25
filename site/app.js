@@ -1,7 +1,8 @@
 // Điều phối: nguồn hình -> tracking -> chỗ bám -> đạo diễn chibi -> filter -> chụp.
 import * as T from 'three';
 import { Filter, LOOKS } from './filter.js';
-import { loadCouple, Actor, clamp, damp } from './actors.js';
+import { Actor, clamp, damp } from './actors.js';
+import { loadCast, loadCharacter } from './characters.js';
 import { Tracker, yawOf, FOV } from './track.js';
 import { Bust } from './bust.js';
 import { LIGHT } from './wool.js';
@@ -27,7 +28,7 @@ R.shadowMap.enabled = true; key.castShadow = true; key.shadow.normalBias = 0.25;
 Object.assign(key.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 5, far: 170 }); key.shadow.mapSize.set(1024, 1024);
 scene.add(key, key.target);
 
-let lib, mesh, bust, actors = [], mains = [], faces = [], srcEl = null, srcTex = null, srcW = 0, srcH = 0, newFrame = false;
+let cast, mesh, bust, actors = [], mains = [], faces = [], srcEl = null, srcTex = null, srcW = 0, srcH = 0, newFrame = false;
 let last = performance.now(), fps = 60, slow = 0, fast = 0, measured = 0, stream = null, kissFx = [], time = 0;
 
 // ---------- vật thể phụ: khối che khuất, tim, dấu son, bóng
@@ -149,7 +150,7 @@ function direct(dt) {
     if (want !== f.side) { f.hold += dt; if (f.hold > (want ? S.hold : 0.25)) { f.side = want; f.hold = 0; if (want) { f.hits[want]++; toast(`Thấy ${nameOf(want)}`); } } } else f.hold = 0;
   }
   if (S.pose === 'doi') {
-    mains.forEach(a => { if (a.where === 'doi') return; const g = a.kind === 'groom'; a.where = 'doi'; a.f = faces[0]; a.goTo(anchors.couple(faces[0], g ? 1 : -1, a), 'couple', { size: 16, side: 1 }); a.landed = () => setBeat(a, 3.8, () => g && [-1, 1].forEach(x => puff(a.pos.clone().add(V(x * 8, 0, 2)), 3, 3, 2.2))); });
+    mains.forEach(a => { if (a.where === 'doi') return; const g = a.lead; a.where = 'doi'; a.f = faces[0]; a.goTo(anchors.couple(faces[0], g ? 1 : -1, a), 'couple', { size: 16, side: 1 }); a.landed = () => setBeat(a, 3.8, () => g && [-1, 1].forEach(x => puff(a.pos.clone().add(V(x * 8, 0, 2)), 3, 3, 2.2))); });
     return;
   }
   const both = S.pose === 'ma' || S.finale;
@@ -173,7 +174,7 @@ function crowd(on) {
   actors.filter(a => a.crowd && !a.gone).forEach(a => a.leave(Math.random() * 0.8));
   if (!on || !faces.length) return;
   SLOTS.slice(0, S.max).forEach((slot, i) => {
-    const f = faces[i % faces.length], a = new Actor(lib, i % 4 === 0 || i % 4 === 3 ? 'bride' : 'groom', true);
+    const f = faces[i % faces.length], a = new Actor(cast.pair[i % 4 === 0 || i % 4 === 3 ? 1 : 0], true);
     const [pose, anchor, size, side] = slot(f, a); a.crowd = true; scene.add(a.root); actors.push(a);
     const k = size * S.size / 21; a.goTo(anchor, pose, { size: k, side, turn: side, delay: i * 0.28 });
     if (pose === 'kiss') a.landed = () => setBeat(a, 1.7 + Math.random() * 0.6, () => hit(a, f, side, false));
@@ -217,7 +218,7 @@ function render(target = null) {
   // len ăn theo độ sáng và màu đèn của cảnh
   const e = home ? 1 : clamp(0.76 + filter.ambient.luma * 0.68, 0.76, 1.03), am = filter.ambient.rgb, mx = Math.max(...am, 0.05), tn = v => home ? 1 : 1 - (1 - v / mx) * 0.17;
   LIGHT.value.setRGB(tn(am[0]) * e, tn(am[1]) * e, tn(am[2]) * e, T.LinearSRGBColorSpace);
-  for (const a of actors) { a.fur.visible = S.fur !== false && !(a.crowd && S.tier > 1); a.fur.geometry.instanceCount = a.crowd ? (S.tier ? 2 : 3) : [8, 6, 4][S.tier]; a.mat.fur.uniforms.uShells.value = a.fur.geometry.instanceCount; }
+  for (const a of actors) { if (!a.fur) continue; a.fur.visible = S.fur !== false && !(a.crowd && S.tier > 1); a.fur.geometry.instanceCount = a.crowd ? (S.tier ? 2 : 3) : [8, 6, 4][S.tier]; a.fur.material.uniforms.uShells.value = a.fur.geometry.instanceCount; }
   R.render(scene, cam);
   filter.grade(target); filter.level = lv; filter.look = lk;
 }
@@ -389,6 +390,18 @@ async function save() {
   const a = document.createElement('a'); a.href = URL.createObjectURL(result); a.download = name; a.click(); msg('Nếu không thấy file tải về, nhấn giữ vào ảnh để lưu.');
 }
 
+// ---------- đổi nhân vật
+function newMain(def, i) { const a = new Actor(def, false, i === 0); a.i = i; a.seed = i * 1.9; scene.add(a.root); return a; }
+async function swap(i, src) {
+  let def; try { def = await loadCharacter(src); } catch (e) { console.error(e); toast(e.message); castUi(); return false; }
+  const old = mains[i], a = newMain(def, i); cast.pair[i] = def; cast.ids[i] = def.id; mains[i] = a; actors[actors.indexOf(old)] = a; old.dispose();
+  S.castKey = ''; if (S.mode === 'home') homePlaces(); castUi(); return true;
+}
+function castUi() {
+  const names = cast.pair.map(d => d.name).join(' & '); if (!store.get('names', '')) $('names').value = names; document.querySelector('#title h1').textContent = names;
+  ['castA', 'castB'].forEach((id, i) => { const o = cast.all.map(k => new Option(k, k)); if (cast.ids[i] === 'file') o.push(new Option(cast.pair[i].name, 'file')); o.push(new Option('Chọn file .glb…', '+')); $(id).replaceChildren(...o); $(id).value = cast.ids[i]; });
+}
+
 // ---------- giao diện
 let toastT; function toast(t) { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => $('toast').hidden = true, 1700); }
 function say(t) { $('note').textContent = t; $('note').hidden = false; }
@@ -416,6 +429,8 @@ function bind() {
   $('closelab').onclick = () => $('lab').hidden = true;
   const sl = (id, k, unit, fn) => { const e = $(id), o = $(id + 'v'); e.value = S[k]; const up = () => { S[k] = +e.value; o.textContent = e.value.replace('.', ',') + unit; fn?.(); }; e.oninput = up; o.textContent = String(S[k]).replace('.', ',') + unit; };
   sl('enter', 'enter', '°', () => S.exit = S.enter * 0.6); sl('hold', 'hold', ' giây'); sl('size', 'size', ' cm', () => S.castKey = ''); sl('max', 'max', ' con', () => S.crowd && crowd(true));
+  ['castA', 'castB'].forEach((id, i) => $(id).onchange = e => { if (e.target.value !== '+') return swap(i, e.target.value); e.target.value = cast.ids[i]; $('glb').dataset.i = i; $('glb').click(); });
+  $('glb').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) swap(+e.target.dataset.i, f); };
   $('fur').onchange = e => S.fur = e.target.checked; $('adapt').onchange = e => filter.adaptive = e.target.checked; $('usepose').onchange = e => S.pose3d = e.target.checked; $('auto').onchange = e => { S.auto = e.target.checked; if (!S.auto) { S.tier = 0; layout(); } };
   $('cpu').onchange = async e => { if (!tracker.face) return; S.busy = true; await tracker.load(null, e.target.checked); if (tracker.pose) { tracker.pose.close(); tracker.pose = null; await tracker.loadPose(); } S.busy = false; };
   for (const k of ['names', 'date']) { $(k).value = store.get(k, $(k).value); $(k).oninput = () => store.set(k, $(k).value); }
@@ -429,9 +444,9 @@ function bind() {
 (async () => {
   bind(); setLevel(lv); setLook(LOOKS[store.get('look', 'dao')] ? store.get('look', 'dao') : 'dao'); press('pose', 'vai');
   encMat = new T.ShaderMaterial({ vertexShader: filter.mCopy.vertexShader, fragmentShader: 'varying vec2 vUv; uniform sampler2D uTex; void main(){ gl_FragColor = sRGBTransferOETF(vec4(clamp(texture2D(uTex, vUv).rgb, 0.0, 1.0), 1.0)); }', uniforms: { uTex: { value: null } }, depthTest: false, depthWrite: false });
-  [lib, mesh] = await Promise.all([loadCouple(), fetch('assets/face-mesh.json').then(r => r.json())]);
+  [cast, mesh] = await Promise.all([loadCast(), fetch('assets/face-mesh.json').then(r => r.json())]);
   buildOccluders(); bust = new Bust(mesh);
-  mains = ['groom', 'bride'].map((k, i) => { const a = new Actor(lib, k, false); a.i = i; a.seed = i * 1.9; scene.add(a.root); return a; }); actors = [...mains];
+  mains = cast.pair.map(newMain); actors = [...mains]; castUi();
   layout(); homePlaces(); $('boot').hidden = true; requestAnimationFrame(tick);
-  Object.assign(window, { __pv: { S, filter, tracker, get faces() { return faces; }, get actors() { return actors; }, step, render, begin, enter, crowd, setCrowd, openFile, startDemo, snapshot, finish, setLook, setLevel, cam, R, layout, ensureTracker, bust } });
+  Object.assign(window, { __pv: { S, filter, tracker, get faces() { return faces; }, get actors() { return actors; }, step, render, begin, enter, crowd, setCrowd, openFile, startDemo, snapshot, finish, setLook, setLevel, cam, R, layout, ensureTracker, bust, swap, get cast() { return cast; } } });
 })().catch(e => { console.error(e); $('boot').textContent = 'Không khởi động được: ' + e.message; });

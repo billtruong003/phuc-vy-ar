@@ -1,6 +1,6 @@
 // Chuẩn bị lưới v3 (thú bông): trọng số khớp mềm, nắn phồng tròn như nhồi bông, chia nhỏ lưới, giữ nguyên UV.
 import {NodeIO} from '@gltf-transform/core'; import {KHRMeshQuantization} from '@gltf-transform/extensions'; import {prune,dedup,resample,quantize,weld} from '@gltf-transform/functions'; import sharp from 'sharp';
-const src='models/', out='site/assets/';
+const src='models/', out='site/characters/';
 const sm=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
 for(const [f,o] of [['chu-re-vest','groom'],['co-dau-vay-cuoi','bride']]) for(const hi of [1,0]){
   const io=new NodeIO().registerExtensions([KHRMeshQuantization]); const d=await io.read(src+f+'.glb'), root=d.getRoot();
@@ -38,5 +38,5 @@ for(const t of root.listTextures()) t.dispose();
   const nV=P.length/3, JJ=new Uint8Array(nV*4), WW=new Float32Array(nV*4); Wn.forEach((w,i)=>{const t=[...w.keys()].sort((a,b)=>w[b]-w[a]).slice(0,4), s=t.reduce((q,k)=>q+w[k],0); t.forEach((k,q)=>{JJ[i*4+q]=w[k]>0?k:0;WW[i*4+q]=w[k]/s;});});
   const buf=root.listBuffers()[0], set=(n,t,a)=>p.setAttribute(n,d.createAccessor().setType(t).setArray(a).setBuffer(buf)); set('POSITION','VEC3',Float32Array.from(P));set('NORMAL','VEC3',Float32Array.from(N));set('TEXCOORD_0','VEC2',Float32Array.from(U));set('JOINTS_0','VEC4',JJ);set('WEIGHTS_0','VEC4',WW); p.setIndices(d.createAccessor().setType('SCALAR').setArray(nV>65535?Uint32Array.from(I):Uint16Array.from(I)).setBuffer(buf));
   root.listAnimations().forEach(a=>a.dispose());
-  await d.transform(resample(),prune({keepAttributes:true}),dedup(),quantize({quantizePosition:16,quantizeNormal:10,quantizeTexcoord:14,quantizeWeight:16,pattern:/^(NORMAL|TEXCOORD|WEIGHTS)/})); await io.write(out+`${o}${hi?'':'-lite'}.glb`,d); console.log(o,hi?'hi':'lo',I.length/3,'tris');
+  await d.transform(resample(),prune({keepAttributes:true}),dedup(),quantize({quantizePosition:16,quantizeNormal:10,quantizeTexcoord:14,quantizeWeight:16,pattern:/^(NORMAL|TEXCOORD|WEIGHTS)/})); await io.write(out+`${o}/${hi?'model':'lite'}.glb`,d); console.log(o,hi?'hi':'lo',I.length/3,'tris');
 }

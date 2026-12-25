@@ -1,14 +1,10 @@
 {
-  "name": "work",
+  "name": "phuc-vy-ar",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Web AR selfie: Phuc and Vy knitted plush",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "python serve.py"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
   "dependencies": {
     "@gltf-transform/core": "^4.5.1",
     "@gltf-transform/extensions": "^4.5.1",
@@ -18,5 +14,6 @@
     "mikktspace": "^1.1.1",
     "sharp": "^0.35.6",
     "three": "^0.187.0"
-  }
+  },
+  "private": true
 }

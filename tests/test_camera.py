@@ -1,6 +1,6 @@
 import asyncio,os
 from drive import *; import drive
-from t2 import load; from t3 import grab
+from photo import load; from looks_sheet import grab
 async def main():
     async with async_playwright() as p:
         b,pg=await boot(p); await pg.evaluate('__pv.S.auto=false')

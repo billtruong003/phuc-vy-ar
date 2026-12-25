@@ -22,4 +22,4 @@ for f,o,eyes in [('chu-re-vest','groom',[(328,508),(612,512)]),('co-dau-vay-cuoi
         shade=1-.10*(sm(-80,-10,-np.abs(gy+30))) if o=='bride' else 1
         col=base[None,None]*(shade[...,None] if o=='bride' else 1); ink=np.array([42,24,22.]) if o=='groom' else np.array([62,30,28.]); col=col*(1-line[...,None])+ink*line[...,None]
         a=a*surf; m=a>0; out[m,:3]=col[m]; out[m,3]=np.maximum(out[m,3],a[m]); print(o,k,'texel',m.sum(),'nen',base.round())
-    bg=out[...,3]==0; out[bg,:3]=base; out[...,3]*=255; Image.fromarray(out.clip(0,255).astype(np.uint8),'RGBA').save(f'site/assets/{o}-lids.webp',quality=90,exact=True)
+    bg=out[...,3]==0; out[bg,:3]=base; out[...,3]*=255; Image.fromarray(out.clip(0,255).astype(np.uint8),'RGBA').save(f'site/characters/{o}/lids.webp',quality=90,exact=True)

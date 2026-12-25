@@ -10,11 +10,11 @@ for i, k in enumerate(('groom', 'bride')):
     def load(path):
         before = set(bpy.data.objects); acts = set(bpy.data.actions); bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, path), bone_heuristic='BLENDER', disable_bone_shape=True)
         return [o for o in bpy.data.objects if o not in before], [a for a in bpy.data.actions if a not in acts]
-    new, _ = load(f'site/assets/{k}.glb')
+    new, _ = load(f'site/characters/{k}/model.glb')
     col = bpy.data.collections.new(k); sc.collection.children.link(col)
     arm = next(o for o in new if o.type == 'ARMATURE'); arm.name = f'{k}_rig'
     mat = bpy.data.materials.new(f'{k}_len'); mat.use_nodes = True; nt = mat.node_tree
-    tex = nt.nodes.new('ShaderNodeTexImage'); tex.image = bpy.data.images.load(os.path.join(ROOT, f'site/assets/{k}-knit.webp')); tex.image.alpha_mode = 'CHANNEL_PACKED'; tex.image.pack()
+    tex = nt.nodes.new('ShaderNodeTexImage'); tex.image = bpy.data.images.load(os.path.join(ROOT, f'site/characters/{k}/knit.webp')); tex.image.alpha_mode = 'CHANNEL_PACKED'; tex.image.pack()
     bsdf = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'); bsdf.inputs['Roughness'].default_value = 0.95; nt.links.new(tex.outputs['Color'], bsdf.inputs['Base Color'])
     for o in new:
         for c in list(o.users_collection): c.objects.unlink(o)

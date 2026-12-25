@@ -1,0 +1,11 @@
+{
+  "name": "Phúc",
+  "model": "model.glb",
+  "lite": "lite.glb",
+  "textures": { "knit": "knit.webp", "ao": "ao.webp", "lids": "lids.webp" },
+  "yarnDensity": 200,
+  "size": 1.04,
+  "mouth": [0.0, 0.713, 0.150],
+  "normalize": false,
+  "fitPoses": false
+}

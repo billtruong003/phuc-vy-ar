@@ -50,9 +50,14 @@ const FRAG = `
 #include <shadowmap_pars_fragment>
 #include <shadowmask_pars_fragment>
 varying vec2 vUv2; varying vec3 vN; varying vec3 vP; varying vec2 vMc;
-uniform sampler2D uMap, uMat, uLids, uAo; uniform vec3 uLight; uniform float uLid, uBump, uDens;
+uniform sampler2D uMap, uMat, uLids, uAo; uniform vec3 uLight; uniform float uLid, uBump, uDens, uCut; uniform vec3 uTint;
 #ifdef FUR
   uniform float uShells; varying float vH;
+#endif
+#ifdef PLAIN
+  #define GLOSS 0.16
+#else
+  #define GLOSS 0.55
 #endif
 float yarn(vec4 t) { return clamp((t.a - 0.30) / 0.70, 0.0, 1.0); }
 
@@ -74,7 +79,7 @@ vec3 dark = c * mix(vec3(0.66, 0.55, 0.64), vec3(0.79, 0.735, 0.765), wl);
   float rim = 1.0 - clamp(dot(n, normalize(-vP)), 0.0, 1.0);
   o += smoothstep(0.62, 0.78, rim) * (0.10 + 0.10 * n.y) * (c * 0.6 + 0.4) * ao * (1.0 - 0.6 * wl);
   // vùng nỉ (kính, mắt): một đốm bóng kiểu hoạt hình
-  vec3 H = normalize(L + normalize(-vP)); o += (1.0 - knit) * smoothstep(0.955, 0.965, dot(n, H)) * 0.55 * sh;
+  vec3 H = normalize(L + normalize(-vP)); o += (1.0 - knit) * smoothstep(0.955, 0.965, dot(n, H)) * GLOSS * sh;
   o = mix(o, 0.82 + 0.15 * (1.0 - exp(-(o - 0.82) / 0.15)), step(0.82, o));
   return o * mix(uLight, vec3(dot(uLight, vec3(0.3, 0.59, 0.11))) * vec3(1.01, 1.0, 0.985), wl * 0.75);
 }
@@ -85,6 +90,9 @@ void main() {
   vec4 t = texture2D(uMap, vUv2); float ao = texture2D(uAo, vUv2).r;
   vec3 n = normalize(vN); float facing = gl_FrontFacing ? 1.0 : -1.0; n *= facing;
   float knit = smoothstep(0.10, 0.26, t.a), h = yarn(t);
+  #ifdef PLAIN
+    if (t.a < uCut) discard; t.rgb *= uTint; knit = 0.0; h = 0.5;            // model thường: không có độ cao sợi, giữ màu gốc
+  #endif
   #ifdef FUR
     if (knit < 0.6 || !gl_FrontFacing) discard;
     vec2 g = vUv2 * uDens, id = floor(g); float r = hash(id), len = 0.35 + 0.65 * hash(id + 17.0);
@@ -107,14 +115,14 @@ void main() {
   #endif
 }`;
 
-export function woolMaterials(map, lids, ao, dens, shells) {
-  const lid = { value: 0 }, bump = { value: 0.1 }, droop = { value: new T.Vector3(0, -0.5, 0) };
+// def: nhân vật từ characters.js. look: { map } là len đã bake, thêm tint và cut là vật liệu trơn. shared: uniform chung của cả con
+export function woolMaterials(def, look, shared, shells) {
   const make = fur => {
-    const m = new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, lights: true, uniforms: T.UniformsUtils.merge([T.UniformsLib.lights, { uDens: { value: dens }, uShells: { value: shells }, uLen: { value: 0.0145 } }]), defines: fur ? { FUR: 1 } : {}, side: fur ? T.FrontSide : T.DoubleSide, transparent: fur, depthWrite: !fur, toneMapped: false });
-    Object.assign(m.uniforms, { uMap: { value: map }, uMat: { value: matcap }, uLids: { value: lids }, uAo: { value: ao }, uLight: LIGHT, uLid: lid, uBump: bump, uDroop: droop });
+    const m = new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, lights: true, uniforms: T.UniformsUtils.merge([T.UniformsLib.lights, { uDens: { value: def.dens }, uShells: { value: shells }, uLen: { value: 0.0145 / def.scale }, uTint: { value: look.tint || new T.Vector3(1, 1, 1) }, uCut: { value: look.cut || 0 } }]), defines: fur ? { FUR: 1 } : def.knit ? {} : { PLAIN: 1 }, side: fur ? T.FrontSide : T.DoubleSide, transparent: fur, depthWrite: !fur, toneMapped: false });
+    Object.assign(m.uniforms, { uMap: { value: look.map }, uMat: { value: matcap }, uLids: { value: def.lids }, uAo: { value: def.ao }, uLight: LIGHT, uLid: shared.lid, uBump: shared.bump, uDroop: shared.droop });
     return m;
   };
-  return { base: make(false), fur: make(true), lid, bump, droop };
+  return { base: make(false), fur: def.knit ? make(true) : null };
 }
 
 // Lưới lông: dùng chung thuộc tính với lưới thường, số lớp = số instance

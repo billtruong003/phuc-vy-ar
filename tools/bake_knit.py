@@ -2,7 +2,7 @@
 import numpy as np, sys, cv2
 from scipy import ndimage as ndi
 from PIL import Image
-from ana import load
+from gltf_load import load
 S=2048; ROW,COL=.0158,.0186
 sm=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 def lab(c): return cv2.cvtColor((np.clip(c,0,255)/255).astype(np.float32).reshape(-1,1,3),cv2.COLOR_RGB2LAB).reshape(-1,3)
@@ -82,6 +82,6 @@ for f,o,eyes in [('chu-re-vest','groom',[(328,508),(612,512)]),('co-dau-vay-cuoi
     out=np.zeros((len(p),4),np.float32); out[kn,:3]=rgb(pl[inv]); out[kn,3]=(.30+.70*h[kn])*255
     fl=L[feat]; fc=kmeans(fl,9); fb_=((fl[:,None]-fc[None])**2).sum(2).argmin(1); ft=fc[fb_]*.7+fl*.3; sk=(q[feat]==0)&(fl[:,0]>52)&(fl[:,2]>fl[:,1])&(np.hypot(fl[:,1],fl[:,2])>17); ft[sk]=ft[sk]*.25+YARN['skin'][0]*.75; out[feat,:3]=rgb(ft); out[feat,3]=0
     T=np.zeros((S,S,4),np.float32); T[ok]=out; idx=ndi.distance_transform_edt(~ok,return_distances=False,return_indices=True); T=T[idx[0],idx[1]]
-    img=T.clip(0,255).astype(np.uint8); Image.fromarray(img,'RGBA').save(f'site/assets/{o}-knit.webp',quality=82,alpha_quality=70,method=5,exact=True); Image.fromarray(img,'RGBA').save(f'cache/{o}-knit.png')
+    img=T.clip(0,255).astype(np.uint8); Image.fromarray(img,'RGBA').save(f'site/characters/{o}/knit.webp',quality=82,alpha_quality=70,method=5,exact=True); Image.fromarray(img,'RGBA').save(f'cache/{o}-knit.png')
     # mặt nạ vùng nỉ cho bước dựng lưới (đừng làm mượt mắt kính)
     F=np.zeros((S,S),np.uint8); F[ok]=feat*255; Image.fromarray(F).resize((1024,1024)).save(f'cache/{o}-feat.png')

@@ -1,6 +1,6 @@
 import numpy as np, sys
 from PIL import Image
-from ana import load
+from gltf_load import load
 def posmap(A,S=1024):
     P,U,I=A['POSITION'],A['TEXCOORD_0'],A['I']; N=A['NORMAL']; M=np.full((S,S,3),np.nan); NM=np.zeros((S,S,3))
     for t in I:
