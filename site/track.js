@@ -63,6 +63,10 @@ export class Tracker {
       const m = new T.Matrix4().fromArray(res.facialTransformationMatrixes[i].data), p = new T.Vector3(), q = new T.Quaternion(), s = new T.Vector3();
       m.decompose(p, q, s); return { lm, p, q, s: s.x };
     }).sort((a, b) => a.p.x - b.p.x);
+    // MediaPipe đôi khi bám một mặt hai lần. Hai đầu người thật không thể có tâm cách nhau dưới 9 cm
+    if (seen.length === 2 && seen[0].p.distanceTo(seen[1].p) < 9) {
+      const off = f => Math.min(...this.slots.map(s => s.p.distanceTo(f.p)), 99); seen.splice(off(seen[0]) <= off(seen[1]) ? 1 : 0, 1); this.twins = (this.twins || 0) + 1;
+    }
     // giữ đúng thứ tự người giữa các khung hình
     const free = new Set(this.slots), next = [];
     for (const f of seen) {
